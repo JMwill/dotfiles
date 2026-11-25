@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# AI Constitution hash: {{ include "dot_config/ai/constitution.md" | sha256sum }}
+
+TARGET_CONSTITUTION="$HOME/.config/ai/constitution.md"
+
+if [ -f "$TARGET_CONSTITUTION" ]; then
+  # 1. 对接 Cursor 全局规则
+  mkdir -p "$HOME/.cursor/rules"
+  ln -sf "$TARGET_CONSTITUTION" "$HOME/.cursor/rules/constitution.mdc"
+
+  # 2. 对接 Claude Code
+  mkdir -p "$HOME/.claude"
+  ln -sf "$TARGET_CONSTITUTION" "$HOME/.claude/CLAUDE.md"
+
+  # 3. 对接 Antigravity / Agy
+  mkdir -p "$HOME/.gemini/rules"
+  ln -sf "$TARGET_CONSTITUTION" "$HOME/.gemini/rules/constitution.md"
+
+  echo "==> [chezmoi] AI 全局宪法软链接已同步更新至 Cursor, Claude Code, Antigravity."
+fi
