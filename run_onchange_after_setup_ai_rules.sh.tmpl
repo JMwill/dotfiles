@@ -2,6 +2,7 @@
 set -euo pipefail
 
 # AI Constitution hash: {{ include "dot_config/ai/constitution.md" | sha256sum }}
+# AGENTS Template hash: {{ include "dot_config/ai/AGENTS_TEMPLATE.md" | sha256sum }}
 
 TARGET_CONSTITUTION="$HOME/.config/ai/constitution.md"
 
@@ -18,5 +19,29 @@ if [ -f "$TARGET_CONSTITUTION" ]; then
   mkdir -p "$HOME/.gemini/rules"
   ln -sf "$TARGET_CONSTITUTION" "$HOME/.gemini/rules/constitution.md"
 
-  echo "==> [chezmoi] AI 全局宪法软链接已同步更新至 Cursor, Claude Code, Antigravity."
+  # 4. 创建一键初始化快捷命令 ai-init
+  mkdir -p "$HOME/.local/bin"
+  cat <<'EOF' > "$HOME/.local/bin/ai-init"
+#!/usr/bin/env bash
+set -euo pipefail
+
+TEMPLATE="$HOME/.config/ai/AGENTS_TEMPLATE.md"
+TARGET="./AGENTS.md"
+
+if [ ! -f "$TEMPLATE" ]; then
+  echo "❌ 错误: 未找到模板文件 $TEMPLATE" >&2
+  exit 1
+fi
+
+if [ -f "$TARGET" ]; then
+  echo "⚠️ 提示: 当前目录已存在 $TARGET，未覆盖。" >&2
+  exit 0
+fi
+
+cp "$TEMPLATE" "$TARGET"
+echo "✅ 已在当前目录生成 AGENTS.md (可打开微调或让 AI 自动填充)"
+EOF
+  chmod +x "$HOME/.local/bin/ai-init"
+
+  echo "==> [chezmoi] AI 全局宪法、快捷入口与 ai-init 命令已全部部署就绪。"
 fi

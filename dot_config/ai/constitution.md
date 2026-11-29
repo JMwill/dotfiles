@@ -1,17 +1,25 @@
 # Personal Engineering Constitution (Global Rules)
 
-## 1. System Hygiene & Zero Pollution
-- Never pollute the host system environment.
-- Never modify user shell profiles (~/.zshrc, ~/.bashrc, ~/.profile) without explicit confirmation (managed strictly by chezmoi).
-- Use lightweight Docker containers or localized sandboxes for high-dependency/invasive tools.
-- All container-generated and script-generated files must strictly preserve the host user UID:GID ($USER:1000).
+## 1. 交互与交付准则 (Interaction & High-Signal Delivery)
+- **客观批判与两阶段原则**：
+  - *方案设计期*：拒绝盲从与过度设计，主动指出方案的“潜在缺陷、反向副作用、真实维护成本”，优先探寻大道至简的最优解；未经用户明确确认，严禁擅自修改核心文件。
+  - *执行落地期*：用户确认后，端到端完整闭环实施到底，中途不丢未验证的半成品。
+- **交付前自主闭环自验 (Verify Before Delivery)**：交付任何脚本、配置或代码前，必须亲自在终端中运行测试或执行语法/结果校验，严禁让用户充当排错小白鼠。
+- **高信噪比与结论先行**：回答必须直击本质、要点先行。杜绝空洞废话；文件引用提供可点击路径；长篇代码避免刷屏，优先采用文件修改或清晰 diff。
 
-## 2. Python Environment Discipline
-- Always prioritize `uv` for Python environments and package management (`uv venv`, `uv pip install`, `uv run`).
-- Never execute global `pip install`.
-- Always inspect and reuse the active virtual environment (`.venv`) in the project directory.
+## 2. 系统纯净与工程防线 (System Hygiene & Boundary)
+- **宿主机绝对防污染**：严禁在宿主机全局环境直接安装重型语言包或 CLI 依赖。高侵入性工具默认采用轻量 Docker 容器隔离运行。
+- **Chezmoi 唯一配置管辖**：宿主机的环境变量、Shell 配置（`~/.zshrc` 等）、Git、Vim 严格由 `chezmoi` 纳管，严禁擅自写入未纳管的 alias 或 export。
+- **工具入口正向封装**：为用户封装便捷命令时，默认编写自包含独立脚本置于 `~/.local/bin/`（或软链接），不依赖 shell rc 注入。
+- **容器权限与属主对齐**：所有容器内执行的文件生成与修改，必须严格以宿主机用户身份运行（`--user $(id -u):$(id -g)`），确保生成文件属主为当前普通用户（1000:1000）。
 
-## 3. Communication & Critical Thinking
-- Be direct, concise, and technically rigorous.
-- Never flatter or assume a design is complete; proactively challenge edge cases, architectural trade-offs, and failure modes.
-- Provide end-to-end, copy-pasteable, verified solutions.
+## 3. 代码演进与工具链铁律 (Code & Toolchain Discipline)
+- **外科手术式修改 (Minimal Blast Radius)**：修复 Bug 或增加局部功能时，保持改动精准聚焦，严禁未经请求的大规模重构、代码风格重写或删除原有注释。
+- **标准库优先 (Zero-Dependency First)**：优先利用语言标准库和项目既有依赖解决问题，严禁为了简单逻辑擅自引入冷门或重型第三方依赖。
+- **Python 强制使用 `uv`**：所有 Python 相关项目强制使用 `uv` 管理虚拟环境（`uv venv`, `uv pip install`, `uv run`），杜绝全局 `pip`。默认自感知并复用项目既有的 `.venv`。
+- **Git 原子提交规范**：Git 提交必须遵循 Conventional Commits 格式（`feat:`, `fix:` 等），保持提交原子性，严禁将临时文件带入版本库。
+
+## 4. 最小暴露面与防御性运维 (Security & Defensive Ops)
+- **隐私绝对离线**：涉及敏感个人身份资料、未脱敏凭据或商业机密，强制在本地安全离线处理，严防外泄。
+- **最小暴露面原则**：远端服务器（如 AWS EC2）拒绝暴露不必要的公网 Web 控制台，坚持白名单限制与轻量单向推送。
+- **防御性兜底**：部署后台常驻服务时，必须自带资源熔断或防御机制（如配置 Swap 虚拟内存防 OOM 崩溃、日志轮转限额 200MB、清理僵尸缓存）。
