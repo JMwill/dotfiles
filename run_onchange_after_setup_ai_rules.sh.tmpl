@@ -15,11 +15,17 @@ if [ -f "$TARGET_CONSTITUTION" ]; then
   mkdir -p "$HOME/.claude"
   ln -sf "$TARGET_CONSTITUTION" "$HOME/.claude/CLAUDE.md"
 
-  # 3. 对接 Antigravity / Agy
-  mkdir -p "$HOME/.gemini/rules"
-  ln -sf "$TARGET_CONSTITUTION" "$HOME/.gemini/rules/constitution.md"
+  # 3. 对接 Antigravity / Agy (官方标准全局路径为 ~/.gemini/GEMINI.md，清理旧错误链接)
+  mkdir -p "$HOME/.gemini"
+  ln -sf "$TARGET_CONSTITUTION" "$HOME/.gemini/GEMINI.md"
+  rm -f "$HOME/.gemini/rules/constitution.md"
+  rmdir "$HOME/.gemini/rules" 2>/dev/null || true
 
-  # 4. 创建一键初始化快捷命令 ai-init
+  # 4. 对接 Codex CLI
+  mkdir -p "$HOME/.codex"
+  ln -sf "$TARGET_CONSTITUTION" "$HOME/.codex/AGENTS.md"
+
+  # 5. 创建一键初始化快捷命令 ai-init
   mkdir -p "$HOME/.local/bin"
   cat <<'EOF' > "$HOME/.local/bin/ai-init"
 #!/usr/bin/env bash
