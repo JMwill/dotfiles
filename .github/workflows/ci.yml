@@ -47,6 +47,8 @@ jobs:
           bash -n /tmp/test_termux.sh
           chezmoi execute-template --override-data '{"chezmoi": {"os": "darwin"}}' < run_onchange_after_setup_vscode_darwin.sh.tmpl > /tmp/test_darwin.sh
           bash -n /tmp/test_darwin.sh
+          chezmoi execute-template < run_onchange_after_setup_ai_rules.sh.tmpl > /tmp/test_ai_rules.sh
+          bash -n /tmp/test_ai_rules.sh
 
       - name: Validate Zsh Configuration Syntax
         run: |

@@ -1,24 +1,16 @@
-# [Project Name] — AI Context & Guidelines
+# [Project Name] — Project Context & Guardrails
 
-> 规则说明：AI 在本工程内读取、编写或修改代码时，优先遵守本文件的入口规范与环境约束。
+> 仅记录全局宪法与单元测试覆盖不到的项目硬事实；保持在 25 行以内，切忌堆砌通用废话。
 
-## 1. 项目定位 (Purpose)
-- **核心功能**：一句话说明这个工具/策略的核心解决目标（如：基于 Singlefile 的日期自动重命名工具）。
-- **技术栈**：Python 3.12 (uv) / Shell / Docker 等。
+## 1. 架构真相与入口 (Architecture & Entry)
+- **定位与现状**：一句话说明现行核心目标与主入口（如 `main.py` / `src/`）。
+- **历史/兼容坑**：标明已废弃但仍保留的字段、表结构或旧脚本，防止被误复用（无则删掉本行）。
 
-## 2. 核心结构与入口 (Layout & Entry)
-- **主入口**：`main.py` / `run.py` / `xxx.sh`
-- **核心目录**：
-  - `core/` 或 `src/`: 核心业务逻辑
-  - `data/` 或 `output/`: 数据与运行产物存放处（代码与数据严格分离）
-  - `docs/`: 详细说明与文档存放处（除 README 外，文档勿随意散落在根目录）
+## 2. 精确命令 (Commands & Verification)
+- **运行 / 调试**：`<实际启动命令>`
+- **交付前自验**：`<如 .venv/bin/pytest -v && python3 -m py_compile ...>`
+- **构建 / 部署**：`<如发布脚本或服务重启命令，无则删掉本行>`
 
-## 3. 环境、运行与自验命令 (Environment & Commands)
-- **虚拟环境**：优先使用项目根目录下的 `.venv`（`source .venv/bin/activate` 或 `uv run`）。
-- **启动运行**：`uv run main.py` 或 `python main.py`
-- **自检/验证 (交付前必跑)**：`uv run pytest` 或 `python main.py --help`（无测试用例则做语法自检）。
-- **依赖管理**：通过 `uv add` 或 `uv pip install`，并同步更新 `requirements.txt` / `pyproject.toml`。
-
-## 4. 本项目特有约定与防坑指南 (Project Gotchas)
-- **敏感配置**：Token/密钥必须存放在 `.env`，严禁硬编码进代码或泄露到公共代码库。
-- （按需补充 1~2 条当前项目特有的规矩，如：特定代理端口、某缓存文件只增不改等）
+## 3. 本项目特有禁区 (Project Gotchas)
+- **数据与外部状态**：如线上库禁覆写、特定缓存只增不改、本地与远端配置差异。
+- **环境与依赖约束**：如低内存限制、代理/端口约定、必需的 gitignored 配置文件路径。

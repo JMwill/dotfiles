@@ -2,14 +2,13 @@
 set -euo pipefail
 
 # AI Constitution hash: {{ include "dot_config/ai/constitution.md" | sha256sum }}
-# AGENTS Template hash: {{ include "dot_config/ai/AGENTS_TEMPLATE.md" | sha256sum }}
 
 TARGET_CONSTITUTION="$HOME/.config/ai/constitution.md"
 
 if [ -f "$TARGET_CONSTITUTION" ]; then
-  # 1. 对接 Cursor 全局规则
-  mkdir -p "$HOME/.cursor/rules"
-  ln -sf "$TARGET_CONSTITUTION" "$HOME/.cursor/rules/constitution.mdc"
+  # 1. 清理历史无效的 Cursor 全局软链（Cursor 全局规则需在 IDE Settings -> User Rules 中配置）
+  rm -f "$HOME/.cursor/rules/constitution.mdc"
+  rmdir "$HOME/.cursor/rules" 2>/dev/null || true
 
   # 2. 对接 Claude Code
   mkdir -p "$HOME/.claude"
