@@ -1,0 +1,186 @@
+#!/usr/bin/env bash
+# 自包含安装/卸载脚本：基于内核 udev hwdb 实现 CapsLock ↔ LeftCtrl 零延迟互换
+# 兼容 VDI 远程桌面，通吃内置 I2C / 外接 USB / 蓝牙物理键盘
+# 用法：
+#   安装：kbd-swap-setup install
+#   卸载：kbd-swap-setup uninstall
+
+set -euo pipefail
+
+TARGET_USER="${SUDO_USER:-$USER}"
+TARGET_HOME="$(eval echo "~$TARGET_USER")"
+LOCAL_BIN="$TARGET_HOME/.local/bin"
+if [ -d "$TARGET_HOME/桌面" ]; then
+    DESKTOP_DIR="$TARGET_HOME/桌面"
+else
+    DESKTOP_DIR="$TARGET_HOME/Desktop"
+fi
+
+HWDB_FILE="/etc/udev/hwdb.d/90-swap-caps-ctrl.hwdb"
+HELPER_FILE="/usr/local/bin/kbd-swap-toggle"
+SUDOERS_FILE="/etc/sudoers.d/kbd-swap"
+USER_CMD="$LOCAL_BIN/kbd-swap"
+DESKTOP_FILE="$DESKTOP_DIR/KeyboardModeToggle.desktop"
+
+do_install() {
+    echo ">>> 正在为 user=$TARGET_USER 安装 udev hwdb 键位互换工具..."
+    sudo -v
+
+    # 1. 安装 root 提权核心脚本 (/usr/local/bin/kbd-swap-toggle)
+    local tmp_helper
+    tmp_helper="$(mktemp)"
+    cat > "$tmp_helper" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+
+HWDB_FILE="/etc/udev/hwdb.d/90-swap-caps-ctrl.hwdb"
+ACTION="${1:-toggle}"
+
+is_swapped() {
+    [ -f "$HWDB_FILE" ] && grep -q '^ KEYBOARD_KEY_70039=leftctrl$' "$HWDB_FILE"
+}
+
+apply_hwdb() {
+    local mode="$1"
+    if [ "$mode" = "swap" ]; then
+        cat > "$HWDB_FILE" <<'HWDB'
+evdev:input:b0003*
+evdev:input:b0005*
+evdev:input:b0018*
+ KEYBOARD_KEY_70039=leftctrl
+ KEYBOARD_KEY_700e0=capslock
+HWDB
+    else
+        cat > "$HWDB_FILE" <<'HWDB'
+evdev:input:b0003*
+evdev:input:b0005*
+evdev:input:b0018*
+ KEYBOARD_KEY_70039=capslock
+ KEYBOARD_KEY_700e0=leftctrl
+HWDB
+    fi
+    /usr/bin/systemd-hwdb update
+    /usr/bin/udevadm trigger --action=add --subsystem-match=input --sysname-match="event*"
+    echo "$mode"
+}
+
+case "$ACTION" in
+    status)
+        if is_swapped; then echo "swap"; else echo "normal"; fi
+        ;;
+    swap|normal)
+        apply_hwdb "$ACTION"
+        ;;
+    toggle)
+        if is_swapped; then apply_hwdb "normal"; else apply_hwdb "swap"; fi
+        ;;
+    *)
+        echo "Usage: $0 [toggle|swap|normal|status]" >&2
+        exit 2
+        ;;
+esac
+EOF
+    sudo install -o root -g root -m 755 "$tmp_helper" "$HELPER_FILE"
+    rm -f "$tmp_helper"
+
+    # 2. 安装最小权限 sudoers 规则
+    local tmp_sudoers
+    tmp_sudoers="$(mktemp)"
+    cat > "$tmp_sudoers" <<EOF
+$TARGET_USER ALL=(root) NOPASSWD: $HELPER_FILE, $HELPER_FILE toggle, $HELPER_FILE swap, $HELPER_FILE normal, $HELPER_FILE status
+EOF
+    sudo /usr/sbin/visudo -cf "$tmp_sudoers"
+    sudo install -o root -g root -m 440 "$tmp_sudoers" "$SUDOERS_FILE"
+    rm -f "$tmp_sudoers"
+
+    # 3. 安装用户入口脚本 (~/.local/bin/kbd-swap)
+    mkdir -p "$LOCAL_BIN"
+    cat > "$USER_CMD" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+
+ACTION="${1:-toggle}"
+HELPER="/usr/local/bin/kbd-swap-toggle"
+
+if [ ! -x "$HELPER" ]; then
+    echo "Error: $HELPER not installed." >&2
+    command -v notify-send >/dev/null 2>&1 && notify-send -i dialog-error "键盘切换失败" "未安装 $HELPER"
+    exit 1
+fi
+
+RESULT="$(sudo -n "$HELPER" "$ACTION" 2>/dev/null || sudo "$HELPER" "$ACTION")"
+
+case "$RESULT" in
+    swap)
+        TITLE="键盘模式：个人改键"
+        BODY="已启用 CapsLock ↔ LeftCtrl 互换（全键盘生效）"
+        ;;
+    normal)
+        TITLE="键盘模式：原厂默认"
+        BODY="已恢复原厂键位（适合他人临时使用）"
+        ;;
+    *)
+        TITLE="键盘模式切换"
+        BODY="当前状态：$RESULT"
+        ;;
+esac
+
+echo "$TITLE - $BODY"
+if command -v notify-send >/dev/null 2>&1; then
+    notify-send -i input-keyboard -t 3000 "$TITLE" "$BODY" || true
+fi
+EOF
+    chmod 755 "$USER_CMD"
+
+    # 4. 安装桌面快捷方式
+    if [ -d "$DESKTOP_DIR" ]; then
+        cat > "$DESKTOP_FILE" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Keyboard Mode Toggle
+Name[zh_CN]=键盘键位切换
+GenericName=KeyboardModeToggle
+Comment=Toggle CapsLock/LeftCtrl swap or restore default layout
+Comment[zh_CN]=一键切换 CapsLock/左Ctrl 互换 或 恢复原厂键位
+Exec=$USER_CMD toggle
+Icon=input-keyboard
+Terminal=false
+Categories=Utility;
+EOF
+        chmod 755 "$DESKTOP_FILE"
+    fi
+
+    # 5. 立即应用互换模式
+    "$USER_CMD" swap
+    echo ">>> 安装完成！已生效 CapsLock ↔ LeftCtrl 互换，双击桌面「键盘键位切换」可随时切回原厂键位。"
+}
+
+do_uninstall() {
+    echo ">>> 正在恢复原厂键位并彻底清理所有相关文件..."
+    sudo -v
+
+    # 先恢复内核映射为原厂键位（免重启/免拔插立即生效）
+    if [ -x "$HELPER_FILE" ]; then
+        sudo "$HELPER_FILE" normal >/dev/null || true
+    fi
+
+    sudo rm -f "$HWDB_FILE" "$HELPER_FILE" "$SUDOERS_FILE"
+    sudo /usr/bin/systemd-hwdb update
+    rm -f "$USER_CMD" "$DESKTOP_FILE"
+    echo ">>> 卸载完成！已恢复原厂键位并清理全部 5 个文件。"
+}
+
+case "${1:-}" in
+    install)
+        do_install
+        ;;
+    uninstall)
+        do_uninstall
+        ;;
+    *)
+        echo "用法: $(basename "$0") {install|uninstall}"
+        echo "  install   - 一键安装 CapsLock ↔ LeftCtrl 内核级互换与桌面切换快捷方式"
+        echo "  uninstall - 先恢复原厂键位，再彻底清理全部 5 个文件"
+        exit 1
+        ;;
+esac

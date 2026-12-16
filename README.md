@@ -44,6 +44,7 @@ chezmoi init --apply https://github.com/JMwill/dotfiles.git
 | **Vim** | 精简原生 ~115 行、单文件自洽 (内置官方旗舰配色 habamax，兼顾 desert)、全面对齐 Emacs/VSCode 统一交互体系 (`,xs` 保存 / `,x` 系列分屏 / `,fp` 路径拷贝)、自愈式持久撤销 (`undofile`)、双拼秒退编辑态 (`kj`) | `dot_vimrc` |
 | **Cursor / VS Code** | 深度契合 redguardtoo Evil 哲学、近 500 行精细 Vim 映射、双手秒退编辑态 (`kj`)、空格折叠与无缝窗格跳转、macOS 路径自动软链接、终端防劫持清屏与 QuickOpen 快速导航 | `dot_config/Cursor/`<br>`dot_config/Code/`<br>`run_onchange_after_setup_vscode_darwin.sh.tmpl` |
 | **Albert (Linux)** | 极速桌面启动器配置 (`Alt+Space`)、Spotlight Dark 主题、多平台自适应纳管 (非 Linux 桌面及 Termux 环境自动忽略) | `dot_config/albert/albert.conf` |
+| **键盘改键 (Linux)** | 基于内核 `udev hwdb` 的 `CapsLock ↔ LeftCtrl` 零延迟互换，兼容 VDI 远程桌面与内置/USB/蓝牙全键盘，提供桌面一键切回原厂键位，按需手动执行 `kbd-swap-setup install` / `uninstall` (非原生 Linux 自动忽略) | `dot_local/bin/executable_kbd-swap-setup` |
 | **Glow** | Markdown 终端阅读器全局优化、自动感知深浅色终端 (`style: "auto"`)、终端宽度自适应 (`width: 0`) | `dot_config/glow/glow.yml` |
 | **Termux (Android)** | 针对 Vim/Tmux 触屏特化的双行虚拟快捷功能键 (`extra-keys`)、禁用铃声振动 (非 Android 环境自动忽略) | `dot_termux/termux.properties` |
 | **Emacs** | 深度契合 `redguardtoo/emacs.d`、Emacs 29 编译告警静默、清华 ELPA 国内镜像加速、临时与备份文件全隔离、pyim 中文输入法弹窗、keyfreq 按键热度统计 | `dot_custom.el` |
